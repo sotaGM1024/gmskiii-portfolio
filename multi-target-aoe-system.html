@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Target &amp; AoE System | GMSKIII (UnitForge)</title>
+<meta name="description" content="Area attacks, multi-target selection and follow-up strikes for tactical RPGs. Seven ScriptableObject shapes, friendly-fire and line-of-sight control, swappable damage math. By GMSKIII / UnitForge.">
+<style>
+  :root{
+    --bg:#0d0f14;--bg-soft:#141821;--card:#171b25;--card-hover:#1d2230;
+    --border:#262c3a;--text:#e8ecf4;--text-dim:#9aa4b8;
+    --accent:#5b8cff;--accent-soft:rgba(91,140,255,.12);
+    --radius:14px;--maxw:960px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);line-height:1.85;
+    font-family:"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  a{color:inherit;text-decoration:none;}
+  img{max-width:100%;height:auto;display:block;}
+  .wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 24px;}
+
+  /* ---------- Language switch ---------- */
+  html[data-lang="ja"] .en{display:none;}
+  html[data-lang="en"] .ja{display:none;}
+  .lang-switch{display:inline-flex;border:1px solid var(--border);border-radius:999px;
+    overflow:hidden;background:rgba(255,255,255,.02);}
+  .lang-btn{appearance:none;background:transparent;border:none;cursor:pointer;
+    font:inherit;font-size:12px;letter-spacing:.06em;color:var(--text-dim);
+    padding:6px 14px;line-height:1.6;transition:background .2s ease,color .2s ease;}
+  .lang-btn:hover{color:var(--text);}
+  .lang-btn[aria-pressed="true"]{background:var(--accent);color:#0b0e15;font-weight:700;}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(13,15,20,.85);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--border);}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px;}
+  .brand{font-size:18px;font-weight:700;letter-spacing:.14em;white-space:nowrap;}
+  .brand span{color:var(--accent);}
+  .nav-right{display:flex;align-items:center;gap:22px;}
+  .nav-links{display:flex;gap:22px;font-size:14px;color:var(--text-dim);}
+  .nav-links a:hover{color:var(--text);}
+
+  .hero{padding:64px 0 56px;border-bottom:1px solid var(--border);
+    background:radial-gradient(900px 400px at 12% -20%,rgba(91,140,255,.16),transparent 70%);}
+  .back{display:inline-block;font-size:13px;color:var(--text-dim);margin-bottom:28px;}
+  .back:hover{color:var(--accent);}
+  .hero-grid{display:grid;grid-template-columns:1fr minmax(0,330px);gap:36px;align-items:start;}
+  .hero h1{font-size:clamp(30px,5.4vw,44px);line-height:1.25;font-weight:800;
+    letter-spacing:.02em;margin-bottom:12px;}
+  .hero .sub-en{color:var(--text-dim);font-size:14px;margin-bottom:16px;}
+  .brand-chip{display:inline-block;font-size:11.5px;letter-spacing:.1em;color:var(--accent);
+    background:var(--accent-soft);border:1px solid rgba(91,140,255,.25);
+    border-radius:999px;padding:5px 13px;margin-bottom:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:30px;}
+  .chip{font-size:11.5px;letter-spacing:.08em;color:var(--text-dim);
+    border:1px solid var(--border);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.02);}
+  .hero-art{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:#0a0c11;}
+
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:14px 26px;border-radius:10px;font-weight:700;font-size:14.5px;
+    letter-spacing:.02em;border:1px solid transparent;transition:filter .2s ease,border-color .2s ease;}
+  .btn-primary{background:var(--accent);color:#0b0e15;}
+  .btn-primary:hover{filter:brightness(1.1);}
+  .btn-disabled{background:transparent;color:var(--text-dim);border-color:var(--border);cursor:not-allowed;}
+  .cta-note{font-size:12.5px;color:var(--text-dim);margin-top:14px;}
+
+  section{padding:72px 0;border-bottom:1px solid var(--border);}
+  section:last-of-type{border-bottom:none;}
+  h2{font-size:23px;font-weight:700;letter-spacing:.04em;margin-bottom:8px;
+    display:flex;align-items:center;gap:12px;}
+  h2::before{content:"";width:4px;height:20px;background:var(--accent);border-radius:2px;}
+  .sub{color:var(--text-dim);font-size:12.5px;letter-spacing:.14em;margin-bottom:36px;padding-left:16px;}
+  p{margin-bottom:16px;}
+  p.dim{color:var(--text-dim);font-size:14.5px;}
+  b{font-weight:600;}
+
+  .video{position:relative;width:100%;aspect-ratio:16/9;background:#0a0c11;
+    border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;}
+  .video-note{font-size:12.5px;color:var(--text-dim);margin-top:14px;}
+  .video-note a{color:var(--accent);text-decoration:underline;}
+
+  .pain{background:var(--bg-soft);border:1px solid var(--border);
+    border-radius:var(--radius);padding:26px 28px;margin-bottom:28px;}
+  .pain ul{list-style:none;}
+  .pain li{position:relative;padding-left:18px;font-size:14px;color:var(--text-dim);margin-bottom:8px;}
+  .pain li::before{content:"×";position:absolute;left:0;color:#e06c75;font-size:13px;}
+
+  .shots{display:grid;gap:24px;}
+  figure{background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius);overflow:hidden;}
+  figure img{width:100%;}
+  figcaption{padding:16px 20px;border-top:1px solid var(--border);
+    font-size:13.5px;color:var(--text-dim);}
+  figcaption b{display:block;color:var(--text);font-size:14px;margin-bottom:4px;}
+
+  .feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+  .feat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:26px;}
+  .feat h3{font-size:15.5px;margin-bottom:14px;letter-spacing:.03em;}
+  .feat ul{list-style:none;}
+  .feat li{position:relative;padding-left:16px;font-size:14px;color:var(--text-dim);margin-bottom:9px;}
+  .feat li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;
+    border-radius:50%;background:var(--accent);opacity:.75;}
+  .feat li b{color:var(--text);}
+
+  pre{background:#0a0c11;border:1px solid var(--border);border-radius:12px;
+    padding:20px 22px;overflow-x:auto;margin:20px 0;}
+  code{font-family:Consolas,"Courier New",monospace;font-size:13px;line-height:1.75;color:#c9d4ea;}
+  .cmt{color:#5f6b82;}
+  .str{color:#87d3a0;}
+  .kw{color:#b48ff0;}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{width:210px;color:var(--accent);font-weight:600;}
+  td{color:var(--text-dim);}
+
+  .brand-note{margin-top:26px;background:var(--bg-soft);border:1px solid var(--border);
+    border-radius:var(--radius);padding:22px 24px;font-size:13.5px;color:var(--text-dim);}
+  .brand-note b{color:var(--text);}
+  .brand-note code{font-size:12.5px;color:var(--accent);background:var(--accent-soft);
+    border-radius:4px;padding:2px 6px;}
+
+  .faq-item{border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px 24px;margin-bottom:14px;background:var(--bg-soft);}
+  .faq-q{font-size:14.5px;font-weight:600;margin-bottom:8px;}
+  .faq-q::before{content:"Q. ";color:var(--accent);}
+  .faq-a{font-size:14px;color:var(--text-dim);}
+  .faq-a::before{content:"A. ";color:var(--text-dim);}
+
+  .cta-box{background:var(--bg-soft);border:1px solid var(--border);
+    border-radius:var(--radius);padding:44px 34px;text-align:center;}
+  .cta-box h3{font-size:20px;margin-bottom:10px;}
+  .cta-box p{color:var(--text-dim);font-size:14px;margin-bottom:26px;}
+  .cta-box .cta-row{justify-content:center;}
+
+  footer{border-top:1px solid var(--border);padding:36px 0;color:var(--text-dim);font-size:12.5px;}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;}
+
+  @media (max-width:820px){
+    .hero-grid{grid-template-columns:1fr;}
+    .hero-art{max-width:420px;}
+  }
+  @media (max-width:720px){
+    .nav{height:auto;padding:12px 0;flex-wrap:wrap;}
+    .nav-right{gap:14px;}
+    .nav-links{gap:14px;font-size:13px;}
+    section{padding:56px 0;}
+    th{width:auto;display:block;border:none;padding-bottom:2px;}
+    td{display:block;padding-top:0;}
+    .btn{width:100%;}
+  }
+</style>
+<script>
+(function(){
+  var KEY = "gmskiii-lang";
+  function apply(lang){
+    var h = document.documentElement;
+    h.setAttribute("data-lang", lang);
+    h.setAttribute("lang", lang);
+    var btns = document.querySelectorAll(".lang-btn");
+    for (var i = 0; i < btns.length; i++){
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-lang") === lang ? "true" : "false");
+    }
+    var v = document.getElementById("demo-video");
+    if (v){
+      var src = lang === "en" ? v.getAttribute("data-src-en") : v.getAttribute("data-src-ja");
+      if (src && v.getAttribute("src") !== src) v.setAttribute("src", src);
+    }
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch(e){}
+  var initial = saved || (((navigator.language || "").toLowerCase().indexOf("ja") === 0) ? "ja" : "en");
+  apply(initial);
+  document.addEventListener("DOMContentLoaded", function(){
+    apply(initial);
+    var sw = document.querySelectorAll(".lang-btn");
+    for (var i = 0; i < sw.length; i++){
+      sw[i].addEventListener("click", function(){
+        var l = this.getAttribute("data-lang");
+        try { localStorage.setItem(KEY, l); } catch(e){}
+        apply(l);
+      });
+    }
+  });
+})();
+</script>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html">GMSK<span>III</span></a>
+    <div class="nav-right">
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#assets">Assets</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language / 言語">
+        <button type="button" class="lang-btn" data-lang="ja" aria-pressed="true">日本語</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <div class="wrap">
+    <a class="back" href="index.html">
+      <span class="ja">&larr; アセット一覧へ戻る</span><span class="en">&larr; Back to assets</span>
+    </a>
+
+    <div class="hero-grid">
+      <div>
+        <span class="brand-chip">UnitForge — asset brand of GMSKIII</span>
+        <h1>Multi-Target &amp; AoE System</h1>
+        <p class="sub-en">
+          Multi-Target &amp; Area of Effect (AoE) System for SRPG<br>
+          <span class="ja">範囲攻撃・マルチターゲット指名・追撃をまとめて引き受けるC#モジュール</span>
+          <span class="en">Area attacks, multi-target selection and follow-up strikes, handled for you</span>
+        </p>
+        <div class="chips">
+          <span class="chip">Unity 2022.3 LTS +</span>
+          <span class="chip"><span class="ja">外部依存ゼロ</span><span class="en">No dependencies</span></span>
+          <span class="chip">Built-in / URP / HDRP</span>
+          <span class="chip"><span class="ja">グリッド非依存</span><span class="en">Grid-agnostic</span></span>
+          <span class="chip"><span class="ja">フルC#ソース</span><span class="en">Full C# source</span></span>
+          <span class="chip"><span class="ja">日英ドキュメント</span><span class="en">EN / JP documentation</span></span>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://gmskiii.booth.pm/" target="_blank" rel="noopener">
+            <span class="ja">BOOTHで購入する</span><span class="en">Buy on BOOTH</span>
+          </a>
+          <span class="btn btn-disabled" aria-disabled="true">
+            <span class="ja">Unity Asset Store（準備中）</span><span class="en">Unity Asset Store (coming soon)</span>
+          </span>
+        </div>
+        <p class="cta-note">
+          <span class="ja">※ Unity Asset Store版は現在申請準備中です。公開までは BOOTH にて配布しています。</span>
+          <span class="en">The Unity Asset Store edition is being prepared for submission. Until then the package is distributed on BOOTH.</span>
+        </p>
+      </div>
+
+      <div class="hero-art">
+        <img src="images/aoe-cover.png" alt="Multi-Target &amp; AoE System key art">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VIDEO ============ -->
+<section>
+  <div class="wrap">
+    <h2>Demo Video</h2>
+    <div class="sub"><span class="ja">実演動画</span><span class="en">SEE IT RUNNING</span></div>
+
+    <div class="video">
+      <iframe src="https://www.youtube-nocookie.com/embed/kXjTCh80KPA"
+              title="Multi-Target &amp; AoE System — demo video"
+              loading="lazy" allowfullscreen
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="video-note">
+      <span class="ja">同梱の実演シーンを録画したものです（日本語・英語の字幕を併記）。16機能を順に自動再生します。
+        再生できない場合は <a href="https://www.youtube.com/watch?v=kXjTCh80KPA" target="_blank" rel="noopener">YouTube で直接開く</a> をご利用ください。</span>
+      <span class="en">A recording of the bundled showcase scene (captions in both English and Japanese). It walks through all sixteen features automatically.
+        If the embedded player does not load, <a href="https://www.youtube.com/watch?v=kXjTCh80KPA" target="_blank" rel="noopener">open it directly on YouTube</a>.</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ OVERVIEW ============ -->
+<section>
+  <div class="wrap">
+    <h2>Overview</h2>
+    <div class="sub"><span class="ja">概要</span><span class="en">WHAT IT SOLVES</span></div>
+
+    <p>
+      <span class="ja">SRPGを作っていれば、いずれ範囲攻撃が必要になります。そして自作すると、だいたい同じ道をたどります。</span>
+      <span class="en">Every tactical RPG eventually needs area attacks — and hand-coding them tends to go the same way.</span>
+    </p>
+
+    <div class="pain">
+      <ul>
+        <li class="ja">形状を1つ足すたびに、攻撃処理の if 分岐が増えていく</li>
+        <li class="ja">味方を巻き込むかどうかの制御が、攻撃ごとにベタ書きになる</li>
+        <li class="ja">同時攻撃のはずが、先に処理された側だけが得をする</li>
+        <li class="ja">同じ敵に3発当たると、ダメージ数字が重なって読めない</li>
+        <li class="ja">「追撃」を足したくても、既存の攻撃処理のどこに挟めばいいか分からない</li>
+        <li class="en">One more branch for every new shape</li>
+        <li class="en">Friendly-fire rules copy-pasted into each attack</li>
+        <li class="en">Simultaneous strikes where whoever was processed first quietly wins</li>
+        <li class="en">Three hits on one enemy stacking three unreadable damage numbers</li>
+        <li class="en">A follow-up system you can never find the right place to insert</li>
+      </ul>
+    </div>
+
+    <p class="dim">
+      <span class="ja">本パッケージは、この問題を丸ごと引き受けます。<b>あなたのユニットクラスにインターフェースを1つ実装するだけ</b>で、形状・対象選定・命中判定・追撃・演出のテンポまでを任せられます。</span>
+      <span class="en">This package takes that entire problem off your hands. <b>You implement one interface on your own unit class</b>, and shapes, targeting rules, hit resolution, follow-ups and pacing are all handled for you.</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ SCREENSHOTS ============ -->
+<section>
+  <div class="wrap">
+    <h2>Screenshots</h2>
+    <div class="sub"><span class="ja">実演シーン</span><span class="en">SHOWCASE SCENE</span></div>
+
+    <p class="dim">
+      <span class="ja">以下はすべて、同梱の実演シーン（メニュー1クリックで生成／16機能を字幕付きで自動再生）の実際の画面です。図形はすべてコードで生成しており、外部の画像・音声・フォントは使用していません。</span>
+      <span class="en">All of these are actual frames from the bundled showcase scene, generated by a single menu click. Every shape is drawn in code — the package contains no external image, audio or font files.</span>
+    </p>
+
+    <div class="shots">
+
+      <figure>
+        <img src="images/aoe-demo-ring.png"
+             alt="A ring-shaped area attack; the centre cell is spared while the surrounding targets take damage">
+        <figcaption>
+          <span class="ja">
+            <b>リング状 — 中心だけ無傷</b>
+            半径形状の「最小半径」を 1 にするだけで、範囲がドーナツ状になります。
+            距離の測り方（マンハッタン／チェビシェフ／ユークリッド）を切り替えれば、菱形・正方形・真円も同じ1つの形状アセットで作り分けられます。
+          </span>
+          <span class="en">
+            <b>Ring blast — the centre is spared</b>
+            Setting the minimum radius to 1 carves the shape into a donut.
+            Switching the distance metric (Manhattan, Chebyshev, Euclidean) turns the same shape asset into a diamond, a square or a true circle.
+          </span>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <img src="images/aoe-demo-line.png"
+             alt="A piercing line attack whose trajectory stops at the wall cell it meets">
+        <figcaption>
+          <span class="ja">
+            <b>貫通射撃 — 壁で弾道が止まる</b>
+            範囲は攻撃者から見た向きで決まり、障害物に当たった時点で打ち切られます。
+            遮蔽判定はマス走査（GridLineOfSight）と物理レイキャスト（PhysicsLineOfSight）の2実装を同梱しています。
+          </span>
+          <span class="en">
+            <b>Piercing line — halted by the wall</b>
+            The area follows the attacker’s facing, and the shot stops at the first obstacle it meets.
+            Two line-of-sight providers ship with the package: grid cell-walking (GridLineOfSight) and physics raycasts (PhysicsLineOfSight).
+          </span>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <img src="images/aoe-demo-pattern.png"
+             alt="A hand-authored cell pattern lighting up cells no geometric formula could describe">
+        <figcaption>
+          <span class="ja">
+            <b>マップ兵器 — 手描きのマス指定</b>
+            幾何式では書けない形も、インスペクタでマスを並べるだけで作成できます。
+            さらに Union / Intersection / Difference で他の形状と合成できます（例：正方形から十字を引く）。
+          </span>
+          <span class="en">
+            <b>Map weapon — hand-authored cells</b>
+            Silhouettes no formula can express, built by simply listing cells in the Inspector.
+            Composite shapes then combine them with union, intersection and difference — for example, a square minus a cross.
+          </span>
+        </figcaption>
+      </figure>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section>
+  <div class="wrap">
+    <h2>Features</h2>
+    <div class="sub"><span class="ja">主な機能</span><span class="en">KEY FEATURES</span></div>
+
+    <div class="feat-grid">
+
+      <div class="feat">
+        <h3><span class="ja">7種類の範囲形状（ScriptableObject）</span><span class="en">Seven authorable shapes (ScriptableObject)</span></h3>
+        <ul>
+          <li class="ja"><b>単体</b> … 単体攻撃も「形状の1種」。範囲攻撃と同じ処理を通るので分岐が消えます</li>
+          <li class="ja"><b>半径</b> … マンハッタン／チェビシェフ／ユークリッドの切替で 菱形・正方形・真円 を作り分け。最小半径でリング状に</li>
+          <li class="ja"><b>十字</b> … ＋型／×型／8方向星型。腕の長さ・太さを調整可能</li>
+          <li class="ja"><b>直線</b> … 貫通レーザー・斉射。障害物に当たった時点で弾道を打ち切れます</li>
+          <li class="ja"><b>扇形</b> … 角度ではなく「1歩ごとの広がり」で定義するため、グリッド上で狙い通りの形に</li>
+          <li class="ja"><b>マス指定</b> … いわゆるマップ兵器。幾何式で書けない形をインスペクタで手描き</li>
+          <li class="ja"><b>合成</b> … Union / Intersection / Difference で組み合わせ</li>
+          <li class="ja">新形状は AoEShapeData を継承しメソッドを1つ書くだけ。本体コードの改変は不要</li>
+          <li class="en"><b>Single cell</b> — single-target attacks are just another shape, so the branch disappears</li>
+          <li class="en"><b>Radius</b> — switch one metric for a diamond, a square, a true circle, or a donut ring</li>
+          <li class="en"><b>Cross</b> — plus, X, or eight-direction star, with adjustable arm length and thickness</li>
+          <li class="en"><b>Line</b> — piercing lasers and broadsides; the trajectory can stop at the first obstacle</li>
+          <li class="en"><b>Cone</b> — defined by spread per step rather than by angle, so it lands as intended on a grid</li>
+          <li class="en"><b>Pattern</b> — hand-authored cells for map weapons no formula can describe</li>
+          <li class="en"><b>Composite</b> — union, intersection and difference of the others</li>
+          <li class="en">New shapes need only a subclass of AoEShapeData and one method — the package source is never touched</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">誰を巻き込むかの制御</span><span class="en">Control over who gets caught</span></h3>
+        <ul>
+          <li class="ja"><b>フレンドリーファイア</b> … 敵対／味方／中立／攻撃者自身 の4チェックボックス</li>
+          <li class="ja"><b>遮蔽（Line of Sight）</b> … 障害物の陰にいる対象を自動除外。マス走査（GridLineOfSight）と物理レイキャスト（PhysicsLineOfSight／2D・3D）の2実装を同梱</li>
+          <li class="ja"><b>対象数の上限＋優先順位</b> … 近い順／遠い順／残HPが少ない順／多い順でマルチロックオン</li>
+          <li class="ja"><b>タグ条件</b> … 必須タグ（Any/All）と除外タグ。「対空兵装は飛行ユニットにのみ有効」など</li>
+          <li class="ja"><b>距離減衰</b> … 爆心地からの減衰を AnimationCurve で設計</li>
+          <li class="en"><b>Friendly fire</b> is four checkboxes: hostiles, allies, neutrals, self</li>
+          <li class="en"><b>Line of sight</b> removes anyone behind cover; cell-walking and physics-raycast providers (2D and 3D) are included</li>
+          <li class="en"><b>Target cap with priority ordering</b> — nearest, farthest, lowest health, highest health — for multi-lock-on bombing</li>
+          <li class="en"><b>Tag filtering</b> with any/all matching plus exclusions, so anti-air weapons only reach flying units</li>
+          <li class="en"><b>Damage falloff</b> from ground zero, shaped by an AnimationCurve</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">2段階のバッチ判定パイプライン</span><span class="en">Resolution that behaves correctly</span></h3>
+        <ul>
+          <li class="ja">全ヒットを<b>先に確定</b>してから<b>一斉に適用</b>する AoEBatchPipeline</li>
+          <li class="ja">同時攻撃で相打ちが正しく成立（先に処理された側が有利になりません）</li>
+          <li class="ja">同一対象への複数ヒットが読める1つの数値に合算</li>
+          <li class="ja">適用前に結果全体を覗けるため、カメラワークの尺を先に組めます</li>
+          <li class="ja"><b>非致死フラグ</b> … HPを必ず1残す。捕獲予定の敵を一斉射撃で倒す事故を防止</li>
+          <li class="en">AoEBatchPipeline settles <b>every roll first</b>, then applies them <b>all at once</b></li>
+          <li class="en">Simultaneous attacks trade properly instead of favouring whoever ran first</li>
+          <li class="en">Repeated hits on one victim collapse into a single readable number</li>
+          <li class="en">You can inspect the whole outcome before committing it — which is what lets you time camera work around it</li>
+          <li class="en"><b>Non-lethal flag</b> floors a target at 1 health, so a barrage cannot kill someone you meant to capture</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">マルチターゲット指名・連携技</span><span class="en">Multi-target picking and combos</span></h3>
+        <ul>
+          <li class="ja"><b>MultiTargetSelection</b> … 対象をN回手動指名するイベント駆動の状態機械。重複指名可、バッジUI用の指名回数を取得可能</li>
+          <li class="ja">1体に集中させるか3体へ散らすかが、プレイヤーの本物の判断になります</li>
+          <li class="ja"><b>ComboActivationRule</b> … 近くの仲間を条件に技を解禁。「専用グループ型」と「資格＋条件型（タグ・人数・半径）」の2通りで記述</li>
+          <li class="ja">相方は既定では「その場に居るだけでよく、自分の行動を消費しない」設計</li>
+          <li class="en"><b>MultiTargetSelection</b> — an event-driven state machine for naming N targets by hand, duplicates allowed, with pick counts for badge UI</li>
+          <li class="en">Concentrating fire on one enemy versus spreading it across three becomes a real decision</li>
+          <li class="en"><b>ComboActivationRule</b> — gate a skill on nearby allies, authored as a named group or as an initiator qualification plus tag / count / radius conditions</li>
+          <li class="en">By default a partner only needs to be present, and does not spend its own action</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">追撃（Follow-up）</span><span class="en">Follow-up strikes</span></h3>
+        <ul>
+          <li class="ja">初期攻撃 → 条件判定 → 追撃キュー生成 → 順次実行 をパイプライン化</li>
+          <li class="ja">条件アセット5種を同梱：<b>速力差／HP閾値／タグ／確率／初撃の結果</b>（命中・外れ・クリティカル・撃破・非撃破）</li>
+          <li class="ja">AND / OR で結合可能。連鎖の最大段数を指定できるので暴走しません</li>
+          <li class="ja">独自条件（「背後から攻撃したとき」など）も継承1クラスで追加</li>
+          <li class="en">Initial strike → condition check → follow-up queue → sequential execution, as one pipeline</li>
+          <li class="en">Five bundled ScriptableObject conditions: <b>speed advantage, health threshold, tag requirement, chance, and strike outcome</b> (hit, miss, critical, killed, survived)</li>
+          <li class="en">Combine them with AND / OR, and cap the chain depth so nothing runs away</li>
+          <li class="en">Custom conditions — “when attacking from behind”, say — need a single subclass</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">演出のテンポを作れる進行役</span><span class="en">A conductor for pacing</span></h3>
+        <ul>
+          <li class="ja"><b>AoESequenceRunner</b> … 予兆 → 連射間隔 → 着弾 → 着弾後 → 追撃 をコルーチンで“間”を置きながら進行</li>
+          <li class="ja">待ち時間はすべてインスペクタから調整可能（コードを触らずにテンポを詰められます）</li>
+          <li class="ja">イベント（開始／1発ごと／ダメージ適用／追撃開始／完了）でマズルフラッシュ・カメラワーク・ダメージ数値を購読するだけで配線</li>
+          <li class="ja">ソース内に「★演出拡張スロット」コメントがあり、差し込み位置が明示されています</li>
+          <li class="en"><b>AoESequenceRunner</b> — a coroutine conductor for telegraph, shot interval, impact, post-hit and follow-up</li>
+          <li class="en">Every wait is exposed in the Inspector, so pacing is tuned without touching code</li>
+          <li class="en">Events for start, per-shot, damage applied, follow-up start and completion wire up muzzle flashes, camera work and damage numbers by subscription</li>
+          <li class="en">Marked extension points in the source show exactly where to insert cast animations, screen shake or slow motion</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">ジャンルにもグリッドにも依存しません</span><span class="en">Genre and grid agnostic</span></h3>
+        <ul>
+          <li class="ja">特定のゲーム・ユニット種別・世界観を一切参照していません</li>
+          <li class="ja">座標は <b>GridCoord</b> 値型に集約（Vector3Int / Vector2Int から暗黙変換）</li>
+          <li class="ja">2D Tilemap・3Dグリッド・ノードグラフのいずれでも動作</li>
+          <li class="en">Nothing here references a specific game, unit type or setting</li>
+          <li class="en">Coordinates flow through one lightweight <b>GridCoord</b> value type that converts implicitly from Vector3Int / Vector2Int</li>
+          <li class="en">2D Tilemaps, 3D grids and node graphs all work</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">ダメージ計算式は丸ごと差し替え可能</span><span class="en">Swappable damage math</span></h3>
+        <ul>
+          <li class="ja"><b>IHitResolver</b> を実装するだけで命中・ダメージ計算を完全に置換</li>
+          <li class="ja">攻撃1種ごとにも全体にも適用可（魔法だけ別式など）</li>
+          <li class="ja">差し替えても範囲判定・バッチ処理・追撃パイプラインはそのまま動作</li>
+          <li class="ja">すでに戦闘システムをお持ちで「範囲まわりだけ」を解決したいプロジェクトに向いています</li>
+          <li class="en">Implement <b>IHitResolver</b> and replace the accuracy and damage formula outright</li>
+          <li class="en">Override it per attack or globally — magic can use a different formula from everything else</li>
+          <li class="en">Area resolution, batching and the follow-up pipeline keep working unchanged</li>
+          <li class="en">A good fit for projects that already have a combat system and only want the area side solved</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ USAGE ============ -->
+<section>
+  <div class="wrap">
+    <h2>Integration</h2>
+    <div class="sub"><span class="ja">導入は3ステップ</span><span class="en">GETTING STARTED</span></div>
+
+    <p class="dim">
+      <span class="ja">【1】自分のユニットクラスにインターフェースを実装する</span>
+      <span class="en">1) Implement one interface on your own unit class</span>
+    </p>
+
+    <pre><code><span class="kw">public class</span> MyUnit : MonoBehaviour, IAoEAffectable
+{
+    <span class="kw">public</span> GridCoord Cell =&gt; tilemap.WorldToCell(transform.position); <span class="cmt">// <span class="ja">暗黙変換されます</span><span class="en">converts implicitly</span></span>
+    <span class="kw">public int</span> TeamId =&gt; teamId;
+    <span class="kw">public int</span> CurrentHealth =&gt; hp;
+    <span class="kw">public</span> CombatStats Stats =&gt; stats;
+
+    <span class="cmt">// <span class="ja">アセットはHPを直接書き換えません。必ずこの2つを呼ぶだけです</span><span class="en">the package never writes to your health directly — it only calls these</span></span>
+    <span class="kw">public void</span> ApplyDamage(<span class="kw">int</span> amount, <span class="kw">in</span> HitOutcome o) { hp -= amount; PlayHitEffect(); }
+    <span class="kw">public void</span> ApplyMiss(<span class="kw">in</span> HitOutcome o)               { PlayDodgeEffect(); }
+}</code></pre>
+
+    <p class="dim">
+      <span class="ja">【2】初期化する</span>
+      <span class="en">2) Configure it</span>
+    </p>
+
+    <pre><code>runner.Configure(
+    targets:       registry,
+    relations:     <span class="kw">new</span> TeamRelationResolver(),
+    lineOfSight:   <span class="kw">new</span> GridLineOfSight(cell =&gt; walls.HasTile(cell.ToVector3Int())),
+    cellValidator: cell =&gt; board.Contains(cell));</code></pre>
+
+    <p class="dim">
+      <span class="ja">【3】撃つ</span>
+      <span class="en">3) Fire</span>
+    </p>
+
+    <pre><code>StartCoroutine(runner.ExecuteAreaAttack(attacker, bombAttack, clickedCell));</code></pre>
+
+    <p class="dim">
+      <span class="ja">対象決定 → 命中判定 → ダメージ適用 → 追撃まで、演出の“間”つきで自動的に流れます。</span>
+      <span class="en">Target selection, hit resolution, damage application and follow-ups then run automatically, with pacing.</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ SPEC ============ -->
+<section>
+  <div class="wrap">
+    <h2>Specifications</h2>
+    <div class="sub"><span class="ja">動作環境・収録内容</span><span class="en">SPECS &amp; CONTENTS</span></div>
+
+    <table>
+      <tr>
+        <th><span class="ja">対応バージョン</span><span class="en">Unity version</span></th>
+        <td><span class="ja">Unity 2022.3 LTS 以降</span><span class="en">Unity 2022.3 LTS or newer</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">依存パッケージ</span><span class="en">Dependencies</span></th>
+        <td><span class="ja">なし（純粋なC#/Unityのみ。DOTween等のプラグイン不要）</span><span class="en">None — pure C# / Unity, no DOTween or other plugins</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">レンダーパイプライン</span><span class="en">Render pipeline</span></th>
+        <td><span class="ja">本体はレンダリング非依存。Built-in / URP / HDRP すべて可（デモは組み込みの Sprites/Default のみ使用）</span><span class="en">The runtime is rendering-agnostic; Built-in, URP and HDRP all work. The demo uses only the built-in Sprites/Default material</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">Input System</span><span class="en">Input</span></th>
+        <td><span class="ja">旧 Input Manager / 新 Input System どちらの設定でも動作</span><span class="en">Works under both the legacy Input Manager and the new Input System</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">名前空間</span><span class="en">Namespace</span></th>
+        <td><span class="ja">UnitForge.Targeting 配下に統一</span><span class="en">Everything lives under UnitForge.Targeting</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">アセンブリ定義</span><span class="en">Assembly definitions</span></th>
+        <td><span class="ja">Runtime / Demo / Samples を分離。Demo と Samples は削除しても本体に影響しません</span><span class="en">Runtime, Demo and Samples are isolated; Demo and Samples can be deleted without affecting the runtime</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">収録内容</span><span class="en">Contents</span></th>
+        <td>
+          <span class="ja">
+            ・C#ソースコード一式（難読化なしのフルソース）／Core・Shapes・Resolution・MultiTarget・FollowUp・Sequencing<br>
+            ・Assembly Definition（Runtime／Demo／Samples）<br>
+            ・実演デモシーン（メニュー1クリックで構築・16機能を字幕付きで自動再生）<br>
+            ・最小構成のサンプル3種（SampleTarget.cs／SampleAoEAttacker.cs／SampleBattlefield.cs）<br>
+            ・README（日本語版・英語版）／デモ専用README（日本語版・英語版）
+          </span>
+          <span class="en">
+            • Full C# source, no obfuscation — Core, Shapes, Resolution, MultiTarget, FollowUp, Sequencing<br>
+            • Assembly definitions (Runtime / Demo / Samples)<br>
+            • A showcase scene built by one editor menu item, demonstrating all 16 features with captions<br>
+            • Three minimal samples (SampleTarget.cs, SampleAoEAttacker.cs, SampleBattlefield.cs)<br>
+            • README in English and Japanese, plus a dedicated demo README in both languages
+          </span>
+        </td>
+      </tr>
+      <tr>
+        <th><span class="ja">ドキュメント</span><span class="en">Documentation</span></th>
+        <td><span class="ja">全XMLドキュメントコメントとインスペクタのツールチップが日英併記</span><span class="en">Every XML doc comment and Inspector tooltip is written in both English and Japanese</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">同梱しない素材</span><span class="en">Media files</span></th>
+        <td><span class="ja">画像・音声・フォントファイルは1つも含まれません（図形はすべてコード生成）</span><span class="en">No image, audio or font files are included — every shape is generated in code</span></td>
+      </tr>
+    </table>
+
+    <div class="brand-note">
+      <span class="ja">
+        <b>ブランド表記について</b><br>
+        本アセットの名前空間（<code>UnitForge.Targeting</code>）およびエディタメニューに使用している
+        <b>「UnitForge」は、パブリッシャー GMSKIII のアセットブランド名</b>です。本アセットは GMSKIII が制作・所有しています。
+      </span>
+      <span class="en">
+        <b>About the brand name</b><br>
+        <b>“UnitForge”, used in this package’s namespaces (<code>UnitForge.Targeting</code>) and editor menus, is the asset brand name of the publisher GMSKIII.</b>
+        This package is created and owned by GMSKIII.
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section>
+  <div class="wrap">
+    <h2>FAQ &amp; Limitations</h2>
+    <div class="sub"><span class="ja">よくある質問・制限事項</span><span class="en">DISCLOSED HONESTLY</span></div>
+
+    <div class="faq-item ja">
+      <div class="faq-q">ヘックスグリッドでも使えますか？</div>
+      <div class="faq-a">座標型（GridCoord）は特定のグリッド実装に依存しないため使用できます。ただし同梱の幾何形状（円形・十字・扇形など）は正方グリッド前提の計算です。ヘックス用の形状は基底クラスを継承し、メソッドを1つ書けば追加できます。</div>
+    </div>
+    <div class="faq-item ja">
+      <div class="faq-q">既存の戦闘システムに後から組み込めますか？</div>
+      <div class="faq-a">想定している使い方です。ダメージ計算はインターフェースで差し替えられ、HPの書き換えも必ずあなたのコード側（ApplyDamage）を経由します。撃破演出・スコア加算・セーブなどの副作用は、すべてあなたの管理下に残ります。</div>
+    </div>
+    <div class="faq-item ja">
+      <div class="faq-q">UIは含まれますか？</div>
+      <div class="faq-a">含まれません。本アセットはロジック層に専念しています。範囲プレビュー用のセル一覧・選択回数・命中率はすべて取得できるので、お手持ちのUIへ繋いでいただく形になります。</div>
+    </div>
+    <div class="faq-item ja">
+      <div class="faq-q">ノードベース（マス目のない）マップでも使えますか？</div>
+      <div class="faq-a">各ノードに一意な整数IDを割り当てて座標へ詰めることで使用できます。その場合は幾何形状ではなく、マス指定形状または独自形状をご利用ください。</div>
+    </div>
+    <div class="faq-item ja">
+      <div class="faq-q">マルチプレイ／ネットワーク対応はしていますか？</div>
+      <div class="faq-a">していません。判定は単一クライアント上で完結する設計です。ただし「判定」と「適用」が分離されているため、判定結果を送受信する構成には組み込みやすい作りになっています。</div>
+    </div>
+
+    <div class="faq-item en">
+      <div class="faq-q">Does it work on hex grids?</div>
+      <div class="faq-a">The coordinate type (GridCoord) does not depend on any particular grid implementation, so yes. Note however that the bundled geometric shapes — radius, cross, cone and so on — are calculated for square grids. Hex shapes can be added by subclassing the shape base class and writing one method.</div>
+    </div>
+    <div class="faq-item en">
+      <div class="faq-q">Can I add it to a combat system I already have?</div>
+      <div class="faq-a">That is the intended use. The damage math is replaceable through an interface, and health is always modified by your own code (ApplyDamage). Death effects, scoring and saving all stay under your control.</div>
+    </div>
+    <div class="faq-item en">
+      <div class="faq-q">Is any UI included?</div>
+      <div class="faq-a">No. The package is a logic layer. The cell list for area previews, the pick counts and the hit chances are all retrievable, so you can wire them into your own UI.</div>
+    </div>
+    <div class="faq-item en">
+      <div class="faq-q">Can it be used on node-based (grid-less) maps?</div>
+      <div class="faq-a">Yes, by assigning each node a unique integer id and packing it into the coordinate. In that case use pattern shapes or your own custom shapes rather than the geometric ones.</div>
+    </div>
+    <div class="faq-item en">
+      <div class="faq-q">Does it support multiplayer / networking?</div>
+      <div class="faq-a">No. Resolution is designed to complete on a single client. That said, because resolving and applying are separate stages, it fits well into an architecture that transmits resolved results.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BOTTOM CTA ============ -->
+<section>
+  <div class="wrap">
+    <div class="cta-box">
+      <h3>Multi-Target &amp; AoE System</h3>
+      <p>
+        <span class="ja">現在は BOOTH にて配布しています。Unity Asset Store 版は準備中です。</span>
+        <span class="en">Currently distributed on BOOTH. The Unity Asset Store edition is in preparation.</span>
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://gmskiii.booth.pm/" target="_blank" rel="noopener">
+          <span class="ja">BOOTHで購入する</span><span class="en">Buy on BOOTH</span>
+        </a>
+        <span class="btn btn-disabled" aria-disabled="true">
+          <span class="ja">Unity Asset Store（準備中）</span><span class="en">Unity Asset Store (coming soon)</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; 2026 GMSKIII. All rights reserved. — UnitForge is the asset brand of GMSKIII.</span>
+    <span>Unity is a trademark of Unity Technologies.</span>
+  </div>
+</footer>
+
+</body>
+</html>

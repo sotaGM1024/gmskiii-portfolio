@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modular Stats &amp; Equipment Framework | GMSKIII (UnitForge)</title>
+<meta name="description" content="A modular framework for stat modifiers, equipment and passive abilities in Unity. String-key driven, save-ready, genre-agnostic. By GMSKIII / UnitForge.">
+<style>
+  :root{
+    --bg:#0d0f14;--bg-soft:#141821;--card:#171b25;--card-hover:#1d2230;
+    --border:#262c3a;--text:#e8ecf4;--text-dim:#9aa4b8;
+    --accent:#5b8cff;--accent-soft:rgba(91,140,255,.12);
+    --radius:14px;--maxw:960px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);line-height:1.85;
+    font-family:"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  a{color:inherit;text-decoration:none;}
+  img{max-width:100%;height:auto;display:block;}
+  .wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 24px;}
+
+  /* ---------- Language switch ---------- */
+  html[data-lang="ja"] .en{display:none;}
+  html[data-lang="en"] .ja{display:none;}
+  .lang-switch{display:inline-flex;border:1px solid var(--border);border-radius:999px;
+    overflow:hidden;background:rgba(255,255,255,.02);}
+  .lang-btn{appearance:none;background:transparent;border:none;cursor:pointer;
+    font:inherit;font-size:12px;letter-spacing:.06em;color:var(--text-dim);
+    padding:6px 14px;line-height:1.6;transition:background .2s ease,color .2s ease;}
+  .lang-btn:hover{color:var(--text);}
+  .lang-btn[aria-pressed="true"]{background:var(--accent);color:#0b0e15;font-weight:700;}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(13,15,20,.85);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--border);}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px;}
+  .brand{font-size:18px;font-weight:700;letter-spacing:.14em;white-space:nowrap;}
+  .brand span{color:var(--accent);}
+  .nav-right{display:flex;align-items:center;gap:22px;}
+  .nav-links{display:flex;gap:22px;font-size:14px;color:var(--text-dim);}
+  .nav-links a:hover{color:var(--text);}
+
+  .hero{padding:64px 0 56px;border-bottom:1px solid var(--border);
+    background:radial-gradient(900px 400px at 12% -20%,rgba(91,140,255,.16),transparent 70%);}
+  .back{display:inline-block;font-size:13px;color:var(--text-dim);margin-bottom:28px;}
+  .back:hover{color:var(--accent);}
+  .hero-grid{display:grid;grid-template-columns:1fr minmax(0,330px);gap:36px;align-items:start;}
+  .hero h1{font-size:clamp(27px,4.8vw,40px);line-height:1.25;font-weight:800;
+    letter-spacing:.02em;margin-bottom:12px;}
+  .hero .sub-en{color:var(--text-dim);font-size:14px;margin-bottom:16px;}
+  .brand-chip{display:inline-block;font-size:11.5px;letter-spacing:.1em;color:var(--accent);
+    background:var(--accent-soft);border:1px solid rgba(91,140,255,.25);
+    border-radius:999px;padding:5px 13px;margin-bottom:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:30px;}
+  .chip{font-size:11.5px;letter-spacing:.08em;color:var(--text-dim);
+    border:1px solid var(--border);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.02);}
+  .hero-art{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:#0a0c11;}
+
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:14px 26px;border-radius:10px;font-weight:700;font-size:14.5px;
+    letter-spacing:.02em;border:1px solid transparent;transition:filter .2s ease,border-color .2s ease;}
+  .btn-primary{background:var(--accent);color:#0b0e15;}
+  .btn-primary:hover{filter:brightness(1.1);}
+  .btn-disabled{background:transparent;color:var(--text-dim);border-color:var(--border);cursor:not-allowed;}
+  .cta-note{font-size:12.5px;color:var(--text-dim);margin-top:14px;}
+
+  section{padding:72px 0;border-bottom:1px solid var(--border);}
+  section:last-of-type{border-bottom:none;}
+  h2{font-size:23px;font-weight:700;letter-spacing:.04em;margin-bottom:8px;
+    display:flex;align-items:center;gap:12px;}
+  h2::before{content:"";width:4px;height:20px;background:var(--accent);border-radius:2px;}
+  .sub{color:var(--text-dim);font-size:12.5px;letter-spacing:.14em;margin-bottom:36px;padding-left:16px;}
+  p{margin-bottom:16px;}
+  p.dim{color:var(--text-dim);font-size:14.5px;}
+  b{font-weight:600;}
+
+  .video{position:relative;width:100%;aspect-ratio:16/9;background:#0a0c11;
+    border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;}
+  .video-note{font-size:12.5px;color:var(--text-dim);margin-top:14px;}
+  .video-note a{color:var(--accent);text-decoration:underline;}
+
+  .shots{display:grid;gap:24px;}
+  figure{background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius);overflow:hidden;}
+  figure img{width:100%;}
+  figure.narrow img{max-width:428px;margin:24px auto;border:1px solid var(--border);border-radius:8px;}
+  figcaption{padding:16px 20px;border-top:1px solid var(--border);
+    font-size:13.5px;color:var(--text-dim);}
+  figcaption b{display:block;color:var(--text);font-size:14px;margin-bottom:4px;}
+
+  .feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+  .feat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:26px;}
+  .feat h3{font-size:15.5px;margin-bottom:14px;letter-spacing:.03em;}
+  .feat ul{list-style:none;}
+  .feat li{position:relative;padding-left:16px;font-size:14px;color:var(--text-dim);margin-bottom:9px;}
+  .feat li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;
+    border-radius:50%;background:var(--accent);opacity:.75;}
+  .feat li b{color:var(--text);}
+  .feat li code{font-family:Consolas,"Courier New",monospace;font-size:12.5px;color:var(--accent);}
+
+  pre{background:#0a0c11;border:1px solid var(--border);border-radius:12px;
+    padding:20px 22px;overflow-x:auto;margin:20px 0;}
+  code{font-family:Consolas,"Courier New",monospace;font-size:13px;line-height:1.75;color:#c9d4ea;}
+  .cmt{color:#5f6b82;}
+  .str{color:#87d3a0;}
+  .kw{color:#b48ff0;}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{width:210px;color:var(--accent);font-weight:600;}
+  td{color:var(--text-dim);}
+  table.ops th{width:150px;color:var(--text);font-family:Consolas,monospace;}
+
+  .brand-note{margin-top:26px;background:var(--bg-soft);border:1px solid var(--border);
+    border-radius:var(--radius);padding:22px 24px;font-size:13.5px;color:var(--text-dim);}
+  .brand-note b{color:var(--text);}
+  .brand-note code{font-size:12.5px;color:var(--accent);background:var(--accent-soft);
+    border-radius:4px;padding:2px 6px;}
+
+  .faq-item{border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px 24px;margin-bottom:14px;background:var(--bg-soft);}
+  .faq-q{font-size:14.5px;font-weight:600;margin-bottom:8px;}
+  .faq-q::before{content:"Q. ";color:var(--accent);}
+  .faq-a{font-size:14px;color:var(--text-dim);}
+  .faq-a::before{content:"A. ";color:var(--text-dim);}
+
+  .cta-box{background:var(--bg-soft);border:1px solid var(--border);
+    border-radius:var(--radius);padding:44px 34px;text-align:center;}
+  .cta-box h3{font-size:20px;margin-bottom:10px;}
+  .cta-box p{color:var(--text-dim);font-size:14px;margin-bottom:26px;}
+  .cta-box .cta-row{justify-content:center;}
+
+  footer{border-top:1px solid var(--border);padding:36px 0;color:var(--text-dim);font-size:12.5px;}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;}
+
+  @media (max-width:820px){
+    .hero-grid{grid-template-columns:1fr;}
+    .hero-art{max-width:420px;}
+  }
+  @media (max-width:720px){
+    .nav{height:auto;padding:12px 0;flex-wrap:wrap;}
+    .nav-right{gap:14px;}
+    .nav-links{gap:14px;font-size:13px;}
+    section{padding:56px 0;}
+    th{width:auto;display:block;border:none;padding-bottom:2px;}
+    td{display:block;padding-top:0;}
+    .btn{width:100%;}
+  }
+</style>
+<script>
+(function(){
+  var KEY = "gmskiii-lang";
+  function apply(lang){
+    var h = document.documentElement;
+    h.setAttribute("data-lang", lang);
+    h.setAttribute("lang", lang);
+    var btns = document.querySelectorAll(".lang-btn");
+    for (var i = 0; i < btns.length; i++){
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-lang") === lang ? "true" : "false");
+    }
+    var v = document.getElementById("demo-video");
+    if (v){
+      var src = lang === "en" ? v.getAttribute("data-src-en") : v.getAttribute("data-src-ja");
+      if (src && v.getAttribute("src") !== src) v.setAttribute("src", src);
+    }
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch(e){}
+  var initial = saved || (((navigator.language || "").toLowerCase().indexOf("ja") === 0) ? "ja" : "en");
+  apply(initial);
+  document.addEventListener("DOMContentLoaded", function(){
+    apply(initial);
+    var sw = document.querySelectorAll(".lang-btn");
+    for (var i = 0; i < sw.length; i++){
+      sw[i].addEventListener("click", function(){
+        var l = this.getAttribute("data-lang");
+        try { localStorage.setItem(KEY, l); } catch(e){}
+        apply(l);
+      });
+    }
+  });
+})();
+</script>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html">GMSK<span>III</span></a>
+    <div class="nav-right">
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#assets">Assets</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language / 言語">
+        <button type="button" class="lang-btn" data-lang="ja" aria-pressed="true">日本語</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <div class="wrap">
+    <a class="back" href="index.html">
+      <span class="ja">&larr; アセット一覧へ戻る</span><span class="en">&larr; Back to assets</span>
+    </a>
+
+    <div class="hero-grid">
+      <div>
+        <span class="brand-chip">UnitForge — asset brand of GMSKIII</span>
+        <h1>Modular Stats &amp; Equipment Framework</h1>
+        <p class="sub-en">
+          A modular framework for stat modifiers, equipment and passive abilities<br>
+          <span class="ja">モジュール式 ステータス修飾・装備・アビリティ管理フレームワーク</span>
+          <span class="en">Attach abilities and equipment to any unit, then aggregate them into an effective stat sheet</span>
+        </p>
+        <div class="chips">
+          <span class="chip">Unity 2021.3 LTS +</span>
+          <span class="chip"><span class="ja">外部依存ゼロ</span><span class="en">No dependencies</span></span>
+          <span class="chip"><span class="ja">ジャンル非依存</span><span class="en">Genre-agnostic</span></span>
+          <span class="chip"><span class="ja">セーブ対応</span><span class="en">Save-ready</span></span>
+          <span class="chip"><span class="ja">フルC#ソース</span><span class="en">Full C# source</span></span>
+          <span class="chip"><span class="ja">日英ドキュメント</span><span class="en">EN / JP documentation</span></span>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://gmskiii.booth.pm/" target="_blank" rel="noopener">
+            <span class="ja">BOOTHで購入する</span><span class="en">Buy on BOOTH</span>
+          </a>
+          <span class="btn btn-disabled" aria-disabled="true">
+            <span class="ja">Unity Asset Store（準備中）</span><span class="en">Unity Asset Store (coming soon)</span>
+          </span>
+        </div>
+        <p class="cta-note">
+          <span class="ja">※ Unity Asset Store版は現在申請準備中です。公開までは BOOTH にて配布しています。</span>
+          <span class="en">The Unity Asset Store edition is being prepared for submission. Until then the package is distributed on BOOTH.</span>
+        </p>
+      </div>
+
+      <div class="hero-art">
+        <img src="images/stats-cover.png" alt="Modular Stats &amp; Equipment Framework key art">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VIDEO ============ -->
+<section>
+  <div class="wrap">
+    <h2>Demo Video</h2>
+    <div class="sub"><span class="ja">実演動画</span><span class="en">SEE IT RUNNING</span></div>
+
+    <div class="video">
+      <iframe id="demo-video"
+              src="https://www.youtube-nocookie.com/embed/dZHuLCvLdAY"
+              data-src-ja="https://www.youtube-nocookie.com/embed/dZHuLCvLdAY"
+              data-src-en="https://www.youtube-nocookie.com/embed/obdNyvC37f4"
+              title="Modular Stats &amp; Equipment Framework — demo video"
+              loading="lazy" allowfullscreen
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="video-note">
+      <span class="ja">
+        本フレームワークを実際に組み込んで動作させている、GMSKIII の開発中プロジェクトの画面です。
+        装備の着脱と、それに伴う実効ステータスの再計算をご覧いただけます。
+        動画はページ上部の言語切り替えに連動します（
+        <a href="https://www.youtube.com/watch?v=dZHuLCvLdAY" target="_blank" rel="noopener">日本語版</a> /
+        <a href="https://www.youtube.com/watch?v=obdNyvC37f4" target="_blank" rel="noopener">English version</a>）。
+      </span>
+      <span class="en">
+        Footage from a project in development at GMSKIII, running this framework in an actual game:
+        equipment being attached and detached, with the effective stat sheet recalculated each time.
+        The embedded video follows the language switch above (
+        <a href="https://www.youtube.com/watch?v=obdNyvC37f4" target="_blank" rel="noopener">English version</a> /
+        <a href="https://www.youtube.com/watch?v=dZHuLCvLdAY" target="_blank" rel="noopener">Japanese version</a>).
+      </span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ OVERVIEW ============ -->
+<section>
+  <div class="wrap">
+    <h2>Overview</h2>
+    <div class="sub"><span class="ja">概要</span><span class="en">WHAT IT SOLVES</span></div>
+
+    <p>
+      <span class="ja">ユニット（キャラ／艦／モンスター）に対し、<b>脱着不可のパッシブ（アビリティ）</b> と <b>脱着可能な装備（オプションパーツ）</b> を動的に付与し、その効果を合算して<b>実効ステータス</b>を算出するフレームワークです。</span>
+      <span class="en">Dynamically attach <b>fixed passives (abilities)</b> and <b>detachable equipment (option parts)</b> to any unit — character, ship or monster — then aggregate their effects into a final <b>effective stat sheet</b>.</span>
+    </p>
+
+    <p class="dim">
+      <span class="ja">RPG・SRPG・シミュレーション・ローグライトなど、ユニット強化の仕組みが必要なあらゆるプロジェクトに組み込めます。ゲーム固有のコードを一切含まないため、世界観やジャンルを問いません。</span>
+      <span class="en">Genre-agnostic: drop it into any RPG, SRPG, simulation, roguelite, or anything that needs unit progression. It contains no game-specific code at all.</span>
+    </p>
+
+    <p class="dim">
+      <span class="ja">最大の特徴は、ステータスが<b>文字列キー駆動</b>である点です。「効果ごとに固定フィールドを持つクラス」ではないため、<b>フレームワークを一切改変せずに独自ステータスを追加</b>できます。</span>
+      <span class="en">The key idea is that stats are <b>string-key driven</b>. Instead of one fixed field per effect, you define any axis you like — so <b>your own stats need no changes to the framework</b>.</span>
+    </p>
+
+    <pre><code><span class="cmt">// <span class="ja">タイプミス防止に const で一元管理するのがおすすめ</span><span class="en">centralising keys as consts avoids typos</span></span>
+<span class="kw">public const string</span> Hp   = <span class="str">"HP"</span>;
+<span class="kw">public const string</span> Atk  = <span class="str">"Attack"</span>;
+<span class="kw">public const string</span> Crit = <span class="str">"CritRate"</span>;</code></pre>
+  </div>
+</section>
+
+<!-- ============ SCREENSHOTS ============ -->
+<section>
+  <div class="wrap">
+    <h2>Screenshots</h2>
+    <div class="sub"><span class="ja">使用イメージ</span><span class="en">IN USE</span></div>
+
+    <div class="shots">
+
+      <figure>
+        <img src="images/stats-promo.png"
+             alt="Equipment being attached to and detached from slots, and equipment data being edited in the Inspector">
+        <figcaption>
+          <span class="ja">
+            <b>着脱と、独自ステータス・独自装備の作成</b>
+            装備（オプションパーツ）はスロットへ自由に着脱でき、着脱のたびに実効ステータスが再計算されます。
+            効果の中身はインスペクタで編集するデータなので、独自のステータス軸も装備も、フレームワークを改変せずに追加できます。
+          </span>
+          <span class="en">
+            <b>Attach, detach, and author your own stats and equipment</b>
+            Equipment can be attached to and removed from slots freely, and the effective stat sheet is recalculated on every change.
+            Because effects are data edited in the Inspector, your own stat axes and your own equipment need no changes to the framework.
+          </span>
+        </figcaption>
+      </figure>
+
+      <figure class="narrow">
+        <img src="images/stats-inspector.png"
+             alt="Editing an equipment module's master data in the Unity Inspector">
+        <figcaption>
+          <span class="ja">
+            <b>装備データはインスペクタで編集</b>
+            装備・アビリティは ScriptableObject として作成し、効果・説明・アイコン・条件をインスペクタから設定します。
+            コードを書く必要はありません。
+          </span>
+          <span class="en">
+            <b>Equipment is authored in the Inspector</b>
+            Equipment and abilities are created as ScriptableObjects; their effects, descriptions, icons and conditions are all configured in the Inspector.
+            No code required.
+          </span>
+        </figcaption>
+      </figure>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section>
+  <div class="wrap">
+    <h2>Features</h2>
+    <div class="sub"><span class="ja">主な機能</span><span class="en">KEY FEATURES</span></div>
+
+    <div class="feat-grid">
+
+      <div class="feat">
+        <h3><span class="ja">キー駆動のステータス合成</span><span class="en">Key-driven stat aggregation</span></h3>
+        <ul>
+          <li class="ja">任意のステータス軸を文字列キーで自由に定義</li>
+          <li class="ja">合成方式は <b>Add / Multiply / Max / Flag</b> の4種</li>
+          <li class="ja">全効果源を合算した結果を <b>StatSheet</b> として取得</li>
+          <li class="ja">読み出しは GetAdditive / GetAdditiveInt / GetMultiplier / GetMax / GetFlag</li>
+          <li class="en">Define any stat axis you like, addressed by string key</li>
+          <li class="en">Four combination modes: <b>Add, Multiply, Max, Flag</b></li>
+          <li class="en">All effect sources are aggregated into a single <b>StatSheet</b></li>
+          <li class="en">Read it with GetAdditive / GetAdditiveInt / GetMultiplier / GetMax / GetFlag</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">アビリティと装備の二層構造</span><span class="en">Two layers: abilities and equipment</span></h3>
+        <ul>
+          <li class="ja"><b>AbilityDefinition</b> … 脱着不可のパッシブ。ユニットに恒久付与（枠数無制限）</li>
+          <li class="ja"><b>EquipmentDefinition</b> … 脱着可能パーツ。装備条件・排他グループ・条件付き効果を保持</li>
+          <li class="ja">どちらも ScriptableObject として作成し、インスペクタで効果（StatModifierSet）を設定</li>
+          <li class="ja"><b>ModularStatsAggregator</b> が1ユニット分の全効果を合算</li>
+          <li class="en"><b>AbilityDefinition</b> — a non-removable passive, permanently attached, with no slot limit</li>
+          <li class="en"><b>EquipmentDefinition</b> — a detachable part carrying equip conditions, exclusive groups and conditional effects</li>
+          <li class="en">Both are ScriptableObjects; their effects (StatModifierSet) are configured in the Inspector</li>
+          <li class="en"><b>ModularStatsAggregator</b> combines every effect source for one unit</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">装備条件・排他制御</span><span class="en">Equip conditions and exclusivity</span></h3>
+        <ul>
+          <li class="ja"><b>RequiredTags</b> … これら全てを持つ必要がある（AND）</li>
+          <li class="ja"><b>AllowedTags</b> … いずれか1つ以上を持つ必要がある（OR。艦種／職業による制限に）</li>
+          <li class="ja"><b>RequiredAbilityIds</b> … 特定のアビリティ保有を要求</li>
+          <li class="ja"><b>ExclusiveGroup</b> … 同名グループは1ユニットに1つのみ。同系統の倍率パーツの重ね掛けを防止</li>
+          <li class="ja"><b>AllowDuplicateEquip</b> … OFFなら同じモジュールを複数枠に装備不可</li>
+          <li class="en"><b>RequiredTags</b> — the unit must have all of them (AND)</li>
+          <li class="en"><b>AllowedTags</b> — the unit must have at least one (OR), for class or unit-type restrictions</li>
+          <li class="en"><b>RequiredAbilityIds</b> — the unit must already own certain abilities</li>
+          <li class="en"><b>ExclusiveGroup</b> — only one module of a named group per unit, preventing stacked multipliers of the same kind</li>
+          <li class="en"><b>AllowDuplicateEquip</b> — when off, the same module cannot fill several slots on one unit</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">条件付き効果（ConditionalModifier）</span><span class="en">Conditional effects</span></h3>
+        <ul>
+          <li class="ja">ユニットのタグに応じて追加効果を出し分け</li>
+          <li class="ja"><b>Always</b> … 全ユニットに適用</li>
+          <li class="ja"><b>HasAnyTag</b> … 指定タグのいずれかを持つユニットに適用（例：<code>nation:UK</code>）</li>
+          <li class="ja"><b>LacksAllTags</b> … 指定タグを1つも持たないユニットに適用（例：自軍以外）</li>
+          <li class="en">Extra effects that depend on the unit’s tags</li>
+          <li class="en"><b>Always</b> — applied to every unit</li>
+          <li class="en"><b>HasAnyTag</b> — applied to units carrying any of the listed tags (e.g. <code>nation:UK</code>)</li>
+          <li class="en"><b>LacksAllTags</b> — applied to units carrying none of them</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">在庫・スロット・着脱サービス</span><span class="en">Inventory, slots and the equip service</span></h3>
+        <ul>
+          <li class="ja"><b>ModuleInventory</b> … 未装備パーツの所持数管理（セーブ対応）</li>
+          <li class="ja"><b>EquipmentSlots</b> … 1ユニットの装備枠。変化時に Changed イベント発火</li>
+          <li class="ja"><b>EquipmentService</b> … 着脱・在庫整合・条件検証を統括</li>
+          <li class="ja">失敗理由は <b>EquipResult</b> で返却（OutOfStock / ConditionNotMet / DuplicateNotAllowed など）</li>
+          <li class="en"><b>ModuleInventory</b> — counts of unequipped spare parts, save-ready</li>
+          <li class="en"><b>EquipmentSlots</b> — a unit’s slots, firing a Changed event whenever they change</li>
+          <li class="en"><b>EquipmentService</b> — orchestrates equipping, inventory consistency and condition checks</li>
+          <li class="en">Failures come back as <b>EquipResult</b> (OutOfStock, ConditionNotMet, DuplicateNotAllowed, …)</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">セーブ / ロード</span><span class="en">Save and load</span></h3>
+        <ul>
+          <li class="ja">セーブデータには <b>ID文字列だけ</b>を保存する設計</li>
+          <li class="ja">ロード時に <b>ModuleRegistry</b> でアセット実体へ復元</li>
+          <li class="ja">平坦化ヘルパー（ToModuleIds / ToSaveData）で <b>JsonUtility</b> セーブに直結</li>
+          <li class="en">Only <b>ID strings</b> are written to the save file</li>
+          <li class="en">On load, <b>ModuleRegistry</b> resolves those ids back to the actual assets</li>
+          <li class="en">Flatten helpers (ToModuleIds / ToSaveData) plug straight into <b>JsonUtility</b> saves</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">Plug &amp; Play な導入</span><span class="en">Plug &amp; Play integration</span></h3>
+        <ul>
+          <li class="ja">自分のユニット型に <b>IModularStatsUnit</b> を1つ実装するだけ</li>
+          <li class="ja">ゲーム固有コード・外部依存ゼロ（Unity標準機能のみ）</li>
+          <li class="ja">アセンブリ定義で分離されており、既存コードと名前空間・クラス名が衝突しません</li>
+          <li class="en">Just implement <b>IModularStatsUnit</b> on your own unit type</li>
+          <li class="en">Zero game-specific code and zero external dependencies — pure Unity</li>
+          <li class="en">An assembly definition keeps it isolated, so there are no namespace or class-name collisions</li>
+        </ul>
+      </div>
+
+      <div class="feat">
+        <h3><span class="ja">表示用ユーティリティ</span><span class="en">Display helper</span></h3>
+        <ul>
+          <li class="ja"><b>StatDisplayFormatter</b> で実効ステータスを要約ラベルに整形</li>
+          <li class="ja">例：<code>"HP+200 火力+10 与ダメ×1.2"</code></li>
+          <li class="ja">キーと表示名の対応を Register で登録するだけ</li>
+          <li class="en"><b>StatDisplayFormatter</b> turns an effective stat sheet into a summary label</li>
+          <li class="en">For example: <code>"HP+200 ATK+10 DMG×1.2"</code></li>
+          <li class="en">Register the display name for each key, and that is all</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ OPERATIONS ============ -->
+<section>
+  <div class="wrap">
+    <h2>Stat Operations</h2>
+    <div class="sub"><span class="ja">4つの合成方式</span><span class="en">STAT OPERATION</span></div>
+
+    <table class="ops">
+      <tr><th>Add</th><td>
+        <span class="ja">加算合成（合計） — 例：火力 +10、防御 −5</span>
+        <span class="en">Additive total — e.g. Attack +10, Defence −5</span>
+      </td></tr>
+      <tr><th>Multiply</th><td>
+        <span class="ja">乗算合成（基準 1.0） — 例：与ダメージ ×1.2 ×1.5 = ×1.8</span>
+        <span class="en">Multiplicative, based on 1.0 — e.g. damage ×1.2 ×1.5 = ×1.8</span>
+      </td></tr>
+      <tr><th>Max</th><td>
+        <span class="ja">最大値採用 — 例：HP発動閾値</span>
+        <span class="en">Highest value wins — e.g. a health activation threshold</span>
+      </td></tr>
+      <tr><th>Flag</th><td>
+        <span class="ja">論理和（1つでも true なら true） — 例：復活可能・二回行動可能</span>
+        <span class="en">Logical OR — e.g. can revive, can act twice</span>
+      </td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ USAGE ============ -->
+<section>
+  <div class="wrap">
+    <h2>Integration</h2>
+    <div class="sub"><span class="ja">導入の流れ</span><span class="en">GETTING STARTED</span></div>
+
+    <p class="dim">
+      <span class="ja">【1】自分のユニット型に <code>IModularStatsUnit</code> を実装する</span>
+      <span class="en">1) Implement <code>IModularStatsUnit</code> on your own unit type</span>
+    </p>
+
+    <pre><code><span class="kw">public class</span> MyCharacter : IModularStatsUnit
+{
+    <span class="kw">public</span> List&lt;<span class="kw">string</span>&gt; tags = <span class="kw">new</span>();                    <span class="cmt">// "nation:UK", "class:knight" ...</span>
+    <span class="kw">public</span> List&lt;IAbilityModule&gt; abilities = <span class="kw">new</span>();       <span class="cmt">// <span class="ja">固定パッシブ</span><span class="en">fixed passives</span></span>
+    <span class="kw">public</span> EquipmentSlots slots = <span class="kw">new</span> EquipmentSlots(3); <span class="cmt">// <span class="ja">装備3枠</span><span class="en">three equip slots</span></span>
+
+    IReadOnlyList&lt;<span class="kw">string</span>&gt;             IModularStatsUnit.Tags            =&gt; tags;
+    IEnumerable&lt;IAbilityModule&gt;      IModularStatsUnit.Abilities       =&gt; abilities;
+    IReadOnlyList&lt;IEquippableModule&gt; IModularStatsUnit.EquippedModules =&gt; slots.Modules;
+}</code></pre>
+
+    <p class="dim">
+      <span class="ja">【2】アビリティ／装備アセットを作る<br>
+        <code>Project → Create → UnitForge → Modular Stats → Ability / Equipment Module</code> から作成し、Inspector で効果を設定します。</span>
+      <span class="en">2) Create ability / equipment assets<br>
+        Via <code>Project → Create → UnitForge → Modular Stats → Ability / Equipment Module</code>, then configure their effects in the Inspector.</span>
+    </p>
+
+    <p class="dim">
+      <span class="ja">【3】効果を合算して実効ステータスを得る</span>
+      <span class="en">3) Aggregate the effects into an effective stat sheet</span>
+    </p>
+
+    <pre><code><span class="kw">var</span> aggregator = <span class="kw">new</span> ModularStatsAggregator&lt;MyCharacter&gt;();
+StatSheet sheet = aggregator.Compute(myCharacter);
+
+<span class="kw">int</span>   hp     = sheet.GetAdditiveInt(<span class="str">"HP"</span>);              <span class="cmt">// <span class="ja">加算合計（整数）</span><span class="en">additive total, as int</span></span>
+<span class="kw">float</span> dmgUp  = sheet.GetMultiplier(<span class="str">"DamageMultiplier"</span>); <span class="cmt">// <span class="ja">乗算合成（既定 1.0）</span><span class="en">multiplier, defaults to 1.0</span></span>
+<span class="kw">bool</span>  revive = sheet.GetFlag(<span class="str">"CanRevive"</span>);             <span class="cmt">// <span class="ja">フラグ</span><span class="en">flag</span></span></code></pre>
+
+    <p class="dim">
+      <span class="ja">【4】装備の着脱（在庫つき）</span>
+      <span class="en">4) Equip and unequip, with inventory</span>
+    </p>
+
+    <pre><code><span class="kw">var</span> inventory = <span class="kw">new</span> ModuleInventory();
+inventory.Add(<span class="str">"PART_ENGINE"</span>, 1);
+
+<span class="kw">var</span> service = <span class="kw">new</span> EquipmentService(inventory);
+
+<span class="cmt">// <span class="ja">スロット変化時に自動でステータス再計算</span><span class="en">recalculate whenever the slots change</span></span>
+myCharacter.slots.Changed += () =&gt; Recalculate(myCharacter);
+
+EquipResult r = service.TryEquip(myCharacter, myCharacter.slots, slotIndex: 0, engineModule);
+<span class="kw">if</span> (r != EquipResult.Success)
+    Debug.Log($<span class="str">"Cannot equip: {r}"</span>); <span class="cmt">// OutOfStock / ConditionNotMet / ...</span></code></pre>
+
+    <p class="dim">
+      <span class="ja">セーブは ID 文字列だけを書き出し、ロード時にレジストリで復元します。</span>
+      <span class="en">Saving writes only id strings; loading restores them through the registry.</span>
+    </p>
+
+    <pre><code><span class="cmt">// <span class="ja">準備: 全アセットをレジストリへ登録</span><span class="en">setup: register every asset</span></span>
+<span class="kw">var</span> registry = <span class="kw">new</span> ModuleRegistry&lt;EquipmentDefinition&gt;(m =&gt; m.ModuleId);
+registry.RegisterAll(allEquipmentAssets);
+
+<span class="cmt">// <span class="ja">セーブ</span><span class="en">save</span></span>
+<span class="kw">string</span>[] equippedIds = character.slots.ToModuleIds();
+ModuleInventory.SaveData invSave = inventory.ToSaveData();
+
+<span class="cmt">// <span class="ja">ロード</span><span class="en">load</span></span>
+character.slots.LoadFromModuleIds(equippedIds, registry);
+inventory.LoadFromSaveData(invSave);</code></pre>
+  </div>
+</section>
+
+<!-- ============ SPEC ============ -->
+<section>
+  <div class="wrap">
+    <h2>Specifications</h2>
+    <div class="sub"><span class="ja">動作環境・収録内容</span><span class="en">SPECS &amp; CONTENTS</span></div>
+
+    <table>
+      <tr>
+        <th><span class="ja">対応バージョン</span><span class="en">Unity version</span></th>
+        <td><span class="ja">Unity 2021.3 LTS 以降（.asmdef / C# 9 対応バージョン）</span><span class="en">Unity 2021.3 LTS or newer (supporting .asmdef and C# 9)</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">依存パッケージ</span><span class="en">Dependencies</span></th>
+        <td><span class="ja">なし（Unity標準機能のみ。DOTween等のプラグイン不要）</span><span class="en">None — pure Unity, no DOTween or other plugins</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">ジャンル依存</span><span class="en">Genre</span></th>
+        <td><span class="ja">なし。RPG・SRPG・シミュレーション・ローグライト等、ユニット強化の仕組みが必要なあらゆるプロジェクトに適用可</span><span class="en">None. Suitable for any RPG, SRPG, simulation or roguelite that needs unit progression</span></td>
+      </tr>
+      <tr>
+        <th><span class="ja">アセンブリ定義</span><span class="en">Assembly definitions</span></th>
+        <td>UnitForge.ModularStats (Runtime) / UnitForge.ModularStats.Samples</td>
+      </tr>
+      <tr>
+        <th><span class="ja">主要クラス</span><span class="en">Main classes</span></th>
+        <td>StatModifier / StatModifierSet / StatSheet / ConditionalModifier / EquipRequirement / AbilityDefinition / EquipmentDefinition / ModularStatsAggregator / ModuleRegistry / ModuleInventory / EquipmentSlots / EquipmentService / StatDisplayFormatter</td>
+      </tr>
+      <tr>
+        <th><span class="ja">収録内容</span><span class="en">Contents</span></th>
+        <td>
+          <span class="ja">
+            ・Runtime 一式（フルC#ソース・アセンブリ定義で分離）<br>
+            ・Samples（DemoUnit.cs：IModularStatsUnit 実装例／ModularStatsDemo.cs：通し動作デモ）<br>
+            ・README_JP.md（日本語ガイド）／README_EN.md（English guide）
+          </span>
+          <span class="en">
+            • The full runtime in unobfuscated C# source, isolated by an assembly definition<br>
+            • Samples: DemoUnit.cs (an IModularStatsUnit implementation) and ModularStatsDemo.cs (an end-to-end demo)<br>
+            • README_EN.md (English guide) and README_JP.md (Japanese guide)
+          </span>
+        </td>
+      </tr>
+      <tr>
+        <th><span class="ja">Samples の扱い</span><span class="en">Samples</span></th>
+        <td><span class="ja">使い方を確認したら削除して構いません（本体に影響しません）</span><span class="en">Feel free to delete them once reviewed; the runtime is unaffected</span></td>
+      </tr>
+    </table>
+
+    <div class="brand-note">
+      <span class="ja">
+        <b>ブランド表記について</b><br>
+        本フレームワークの名前空間（<code>UnitForge.ModularStats</code>）およびエディタメニュー（<code>Create &gt; UnitForge &gt; Modular Stats</code>）に使用している
+        <b>「UnitForge」は、パブリッシャー GMSKIII のアセットブランド名</b>です。本アセットは GMSKIII が制作・所有しています。
+      </span>
+      <span class="en">
+        <b>About the brand name</b><br>
+        <b>“UnitForge”, used in this package’s namespaces (<code>UnitForge.ModularStats</code>) and editor menus (<code>Create &gt; UnitForge &gt; Modular Stats</code>), is the asset brand name of the publisher GMSKIII.</b>
+        This package is created and owned by GMSKIII.
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section>
+  <div class="wrap">
+    <h2>FAQ &amp; Limitations</h2>
+    <div class="sub"><span class="ja">よくある質問・制限事項</span><span class="en">DISCLOSED HONESTLY</span></div>
+
+    <div class="faq-item ja">
+      <div class="faq-q">独自のステータスを追加するのにコードの改変は必要ですか？</div>
+      <div class="faq-a">不要です。ステータスは文字列キー駆動のため、フレームワークを一切改変せずに任意の軸を追加できます。タイプミス防止に const で一元管理することを推奨しています。</div>
+    </div>
+    <div class="faq-item ja">
+      <div class="faq-q">UIは含まれますか？</div>
+      <div class="faq-a">含まれません。本フレームワークはデータとロジックに専念しています。表示用の要約ラベル整形ヘルパー（StatDisplayFormatter）は同梱していますので、お手持ちのUIへ繋いでいただく形になります。</div>
+    </div>
+    <div class="faq-item ja">
+      <div class="faq-q">既存のセーブ機構に組み込めますか？</div>
+      <div class="faq-a">組み込めます。保存するのは ID 文字列と在庫の平坦配列だけで、JsonUtility にそのまま渡せる形になっています。ロード時は ModuleRegistry がアセット実体へ復元します。</div>
+    </div>
+    <div class="faq-item ja">
+      <div class="faq-q">既存コードと名前が衝突しませんか？</div>
+      <div class="faq-a">アセンブリ定義（UnitForge.ModularStats.asmdef）で分離しているため衝突しません。ご自身のスクリプトから参照する場合は、お使いの .asmdef の References に UnitForge.ModularStats を追加してください（.asmdef を使っていない場合は自動参照されます）。</div>
+    </div>
+
+    <div class="faq-item en">
+      <div class="faq-q">Do I have to modify the code to add my own stats?</div>
+      <div class="faq-a">No. Stats are string-key driven, so any axis can be added without touching the framework. Centralising the keys as consts is recommended to avoid typos.</div>
+    </div>
+    <div class="faq-item en">
+      <div class="faq-q">Is any UI included?</div>
+      <div class="faq-a">No. The framework concentrates on data and logic. A formatting helper for summary labels (StatDisplayFormatter) is included, so you can feed the result into your own UI.</div>
+    </div>
+    <div class="faq-item en">
+      <div class="faq-q">Can it plug into my existing save system?</div>
+      <div class="faq-a">Yes. All that is persisted is id strings plus a flattened inventory array, ready to hand to JsonUtility. On load, ModuleRegistry resolves the ids back to assets.</div>
+    </div>
+    <div class="faq-item en">
+      <div class="faq-q">Will it collide with names in my existing code?</div>
+      <div class="faq-a">No — the assembly definition (UnitForge.ModularStats.asmdef) keeps it isolated. To reference it from your own scripts, add UnitForge.ModularStats to your .asmdef’s References (if you don’t use .asmdef files, it is auto-referenced).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BOTTOM CTA ============ -->
+<section>
+  <div class="wrap">
+    <div class="cta-box">
+      <h3>Modular Stats &amp; Equipment Framework</h3>
+      <p>
+        <span class="ja">現在は BOOTH にて配布しています。Unity Asset Store 版は準備中です。</span>
+        <span class="en">Currently distributed on BOOTH. The Unity Asset Store edition is in preparation.</span>
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://gmskiii.booth.pm/" target="_blank" rel="noopener">
+          <span class="ja">BOOTHで購入する</span><span class="en">Buy on BOOTH</span>
+        </a>
+        <span class="btn btn-disabled" aria-disabled="true">
+          <span class="ja">Unity Asset Store（準備中）</span><span class="en">Unity Asset Store (coming soon)</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; 2026 GMSKIII. All rights reserved. — UnitForge is the asset brand of GMSKIII.</span>
+    <span>Unity is a trademark of Unity Technologies.</span>
+  </div>
+</footer>
+
+</body>
+</html>
